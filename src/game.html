@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lauras Spiel · Die Noten-Tour</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#171630;color:white;font:700 18px 'Trebuchet MS',sans-serif;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:relative;width:min(100%,150vh);width:min(100%,150dvh);aspect-ratio:3/2;container-type:inline-size;overflow:hidden;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+button{position:absolute;cursor:pointer;appearance:none;color:inherit;background:transparent;font:inherit;outline-offset:-4px;border:0;padding:0;display:grid;place-items:center;min-height:44px;min-width:44px}
+button:focus-visible{outline:3px solid white}button:active{scale:.96} [hidden]{display:none!important}
+#start{left:36%;width:28%;bottom:8%;height:11%;border-radius:8cqw;background:#ffdd64;box-shadow:0 .55cqw #de8247,0 0 0 .45cqw #2b2049,0 .6cqw 0 .45cqw #2b2049;color:#30244e;border:.32cqw solid #fff3a5;font:italic 1000 3cqw 'Arial Black',Arial,sans-serif;letter-spacing:-.08cqw}
+#start:hover{background:#ffed93}
+#deck{position:absolute;inset:0;pointer-events:none}#deck button{pointer-events:auto}
+#pad{position:absolute;width:20%;aspect-ratio:1;left:2.5%;bottom:1.75%;border-radius:50%;background:#151531;box-shadow:0 0 0 .35cqw #51497e,inset 0 0 0 .7cqw #252146;pointer-events:auto}
+#pad button{border-radius:28%;width:32%;height:32%;background:#3e3a72;box-shadow:inset 0 .23cqw #817ab7,0 .36cqw #090e28;color:#6bffe9}
+#pad button::before{content:'';width:51%;height:37%;background:currentColor;clip-path:polygon(0 74%,50% 0,100% 74%,86% 100%,50% 50%,14% 100%);transform:rotate(var(--a,0deg))}
+#pad button.on{background:#176d82;color:white;transform:translateY(.2cqw)}
+#up{left:34%;top:3%}#down{left:34%;bottom:3%;--a:180deg}#left{left:3%;top:34%;--a:-90deg}#right{right:3%;top:34%;--a:90deg}
+#pad::before{content:'';position:absolute;inset:40%;border-radius:50%;background:#6b6094;box-shadow:inset 0 .3cqw #282243}
+@media (max-width:680px){#pad button{min-width:0;min-height:0}}
+#fire{right:4.7%;bottom:4%;width:15.5%;aspect-ratio:1;border-radius:50%;background:#ff4e83;border:.5cqw solid #ffbbbd;box-shadow:0 .7cqw #a43065,0 0 0 .58cqw #221736,0 .7cqw 0 .65cqw #19132d,inset 0 -1cqw #e63471;color:#fff4db;font:italic 1000 2.15cqw 'Arial Black',Arial,sans-serif;align-content:center;gap:.45cqw;text-shadow:0 .22cqw #aa305a}
+#fire:active,#fire.on{background:#ff83ac;scale:.94}#fire svg{width:7.3cqw;height:6.7cqw}
+#power{left:28%;width:44%;bottom:4.7%;height:13%;border-radius:8cqw}
+.small{top:5.25%;transform:translateY(-50%);width:5.4%;aspect-ratio:1;border-radius:50%;background:#463c76;border:.22cqw solid #79689e;font-weight:bold;font-size:2.5cqw;z-index:2}
+.small:hover{background:#6155a0}#pause{right:2.2%}.small:active{scale:1}
+#sound{right:max(9%,calc(2.2% + 50px))}#sound[aria-pressed=false] .waves,#sound[aria-pressed=true] .cross{display:none}
+#choose{position:absolute;display:flex;gap:1.2cqw;left:8%;width:84%;top:61%;height:13%;min-height:44px}
+#choose label{position:relative;display:grid;align-content:center;justify-items:center;gap:.45cqw;flex:1;min-width:0;background:#4b437c;color:white;border:.22cqw solid #978cbb;border-radius:1.6cqw;font-size:2cqw;overflow:hidden;cursor:pointer}
+#choose label:focus-within,#choose label:hover{border-color:white}
+#choose label.current{background:#70efd9;color:#241e47;border-color:#aef8ec}
+#choose span{width:93%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-size:1.6cqw;font-weight:600}
+#choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+/* controls */
+</style>
+<main aria-label="Lauras Spiel">
+<canvas width="1800" height="1200" aria-label="Spielwelt"></canvas>
+<button id="start">▶ &nbsp; SPIELEN</button>
+<div id="deck" hidden><div id="pad"><button id="up" aria-label="Hoch"></button><button id="left" aria-label="Links"></button><button id="down" aria-label="Runter"></button><button id="right" aria-label="Rechts"></button></div>
+<button id="fire" aria-label="Angriff"><svg viewBox="0 0 90 80" aria-hidden="true"><path fill="#fffadc" stroke="#ae275d" stroke-width="3" d="M56 3L58 29L86 36L59 46L49 77L42 49L16 43L45 31Z"/><path fill="#ffdf62" d="M53 22L55 35L69 37L54 42L50 57L47 42L33 41L48 36Z"/><path stroke="white" stroke-width="5" stroke-linecap="round" d="M10 62l18-6M21 71l14-6M11 30l17 1"/></svg>ANGRIFF</button>
+<button id="power" aria-label="Volle Power einsetzen"></button>
+<button id="pause" class="small" aria-label="Pause"><svg width="44%" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="2" width="6" height="20" rx="2"/><rect x="15" y="2" width="6" height="20" rx="2"/></svg></button>
+<!-- deck -->
+</div>
+<audio id="song" loop></audio>
+<div id="choose" hidden>
+<label id="slot0">1 · Flugzeug<span id="name0">Musik wählen</span><input id="track" type="file" accept="audio/*" aria-label="Musik im Flugzeug"></label>
+<label id="slot1">2 · Hotel<span id="name1">Musik wählen</span><input id="track1" type="file" accept="audio/*" aria-label="Musik im Hotel"></label>
+<label id="slot2">3 · Konzert<span id="name2">Musik wählen</span><input id="track2" type="file" accept="audio/*" aria-label="Musik beim Konzert"></label>
+</div>
+<button class="small" id="sound" aria-label="Ton" aria-pressed="true"><svg width="60%" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path fill="currentColor" d="M4 13H9L16 7V25L9 19H4Z"/><path class="waves" d="M21 12Q25 16 21 20M25 8Q33 16 25 24"/><path class="cross" d="M21 12L29 20M21 20L29 12"/></svg></button>
+<!-- pad -->
+</main>
+<script>
+'use strict';
+/* CODE */
+</script></html>
