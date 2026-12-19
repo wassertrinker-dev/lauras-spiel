@@ -29,10 +29,55 @@ button:focus-visible{outline:3px solid white}button:active{scale:.96} [hidden]{d
 #choose label.current{background:#70efd9;color:#241e47;border-color:#aef8ec}
 #choose span{width:93%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-size:1.6cqw;font-weight:600}
 #choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-/* controls */
+#setup{position:absolute;inset:75% 29% 5% 3%;display:grid;align-content:center;gap:1cqw}
+.options{display:flex;align-items:center;gap:.7cqw;font-size:1.9cqw}
+.options span{width:10cqw;color:#ffdd64;font-weight:900}
+.options button,#menu{border:.2cqw solid #9385bf;border-radius:1.5cqw;background:#443b72;box-shadow:0 .32cqw #14132f;white-space:nowrap}
+.options button{position:relative;flex:1;height:5.7cqw;font-size:1.85cqw}
+.options button[aria-pressed=true]{color:#201d44;background:#70efd9;border-color:#cafff2;box-shadow:0 .32cqw #257b84}
+.options button:hover,#menu:hover{border-color:white}
+.options button:focus-visible,#menu:focus-visible{outline-offset:2px}
+#setup:not([hidden])~#start{left:74%;width:23%;bottom:9.5%;font-size:2.65cqw}
+#menu{left:18%;width:25%;bottom:8%;height:11%;font-size:2.6cqw}
+#menu:not([hidden])~#start{left:54%}
+@container (max-width:700px){
+ #setup{inset:auto 2% 3px;gap:4px;background:#271e49}
+ #levels{margin-right:22%}
+ #levels span{display:none}
+ .options button{height:44px;font-size:clamp(10px,2.4cqw,14px)}
+ .options span{width:13cqw;font-size:2.4cqw}
+ #setup:not([hidden])~#start{left:79%;width:19%;height:44px;bottom:51px;font-size:3cqw}
+}
+@container (max-width:365px){
+ .options span{display:none}
+ .options button{font-size:2.65cqw}
+}
+@media (max-width:550px) and (min-height:370px){
+ main:has(#setup:not([hidden])){min-height:calc(49vw + 100px);background:#271e49}
+ main:has(#setup:not([hidden])) canvas{height:auto}
+}
 </style>
 <main aria-label="Lauras Spiel">
 <canvas width="1800" height="1200" aria-label="Spielwelt"></canvas>
+<div id="setup">
+ <div class="options" id="levels" role="group" aria-label="Level">
+  <span>Level</span>
+  <button id="allLevels" aria-pressed="true">Alle 3</button>
+  <button id="level0" aria-pressed="false">1 · Flugzeug</button>
+  <button id="level1" aria-pressed="false">2 · Hotel</button>
+  <button id="level2" aria-pressed="false">3 · Konzert</button>
+ </div>
+ <div class="options" id="times" role="group" aria-label="Zeit pro Level">
+  <span>Zeit pro Level</span>
+  <button id="time30" aria-pressed="false">30 Sek.</button>
+  <button id="time60" aria-pressed="false">1 Min.</button>
+  <button id="time120" aria-pressed="false">2 Min.</button>
+  <button id="time180" aria-pressed="true">3 Min.</button>
+  <button id="time300" aria-pressed="false">5 Min.</button>
+  <button id="time600" aria-pressed="false">10 Min.</button>
+ </div>
+</div>
+<button id="menu" hidden>Neu wählen</button>
 <button id="start">▶ &nbsp; SPIELEN</button>
 <div id="deck" hidden><div id="pad"><button id="up" aria-label="Hoch"></button><button id="left" aria-label="Links"></button><button id="down" aria-label="Runter"></button><button id="right" aria-label="Rechts"></button></div>
 <button id="fire" aria-label="Angriff"><svg viewBox="0 0 90 80" aria-hidden="true"><path fill="#fffadc" stroke="#ae275d" stroke-width="3" d="M56 3L58 29L86 36L59 46L49 77L42 49L16 43L45 31Z"/><path fill="#ffdf62" d="M53 22L55 35L69 37L54 42L50 57L47 42L33 41L48 36Z"/><path stroke="white" stroke-width="5" stroke-linecap="round" d="M10 62l18-6M21 71l14-6M11 30l17 1"/></svg>ANGRIFF</button>
@@ -620,7 +665,10 @@ window.addEventListener('blur',release);
 window.addEventListener('contextmenu',e=>e.preventDefault());
 function move(g,x,y,dt){
  const v=280*dt/Math.max(1,Math.hypot(x,y)),px=g.x,py=g.y;
- g.x=Math.max(154,Math.min(1046,g.x+x*v));g.y=Math.max(423,Math.min(558,g.y+y*v));
+ // Leave space for the full staff and sword swing at the front of the stage.
+ const margin=[154,242,264][g.stage??0];
+ g.x=Math.max(margin,Math.min(1200-margin,g.x+x*v));
+ g.y=Math.max(423,Math.min(558,g.y+y*v));
  const d=Math.hypot(g.x-px,g.y-py);g.stride=(g.stride||0)+d*.047;g.run=d>.01?1:0;if(x)g.face=Math.sign(x);
 }
 $('fire').onpointerdown=e=>{e.preventDefault();$('fire').setPointerCapture(e.pointerId);held.set(e.pointerId,'fire');fire(game)};
@@ -631,6 +679,7 @@ window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='file')return;
  if(e.code==='Escape'){if(!e.repeat){if(game.mode==='paused')begin();else halt()}return}
  if(game.mode!=='play'){
+  if(e.target?.closest?.('#setup, #menu, #sound'))return;
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)$('start').click()}
   return;
  }
@@ -826,11 +875,34 @@ const tour=[
  {place:'HOTEL',name:'JUNA',look:'moon',lines:['Wir sind im Hotel!', 'Da piepst es hinter dem Sofa!']},
  {place:'KONZERT',name:'KIKI',look:'sun',lines:['Die Bühne leuchtet schon!', 'Hol die letzten Noten zurück!']}
 ];
-function fresh(stage=0,notes=0){return {stage,line:0,hp:startingLives,safe:0,stride:0,run:0,drops:[],notes,burst:0,power:0,foes:[],spawnIn:0,serial:0,shots:[],throws:0,cool:0,swing:0,mode:'intro',time:180,t:0,x:300,y:507,face:1}}
+let levelSeconds=180;
+function fresh(stage=0,notes=0){return {stage,line:0,hp:startingLives,safe:0,stride:0,run:0,drops:[],notes,burst:0,power:0,foes:[],spawnIn:0,serial:0,shots:[],throws:0,cool:0,swing:0,mode:'intro',time:levelSeconds,t:0,x:300,y:507,face:1}}
 const game=fresh();
+// null plays the whole tour; a number plays only that stage.
+let selectedStage=null;
+function resetRound(){Object.assign(game,fresh(selectedStage??0))}
+function bindChoices(ids,select){
+ ids.forEach((id,i)=>{
+  $(id).onclick=()=>{
+   if(game.mode!=='intro')return;
+   select(i);
+   for(const name of ids)$(name).setAttribute('aria-pressed',String(name===id));
+   resetRound();
+  };
+ });
+}
+bindChoices(['allLevels','level0','level1','level2'],i=>{selectedStage=i===0?null:i-1});
+const durations=[30,60,120,180,300,600];
+bindChoices(durations.map(s=>'time'+s),i=>{levelSeconds=durations[i]});
+$('menu').onclick=()=>{
+ if(game.mode!=='paused'&&game.mode!=='win')return;
+ if(song.src)song.currentTime=0;
+ resetRound();$('choose').hidden=true;$('menu').hidden=true;$('setup').hidden=false;
+ $('start').textContent='▶  SPIELEN';
+};
 function halt(){
  if(game.mode!=='play')return;
- song.pause();showTracks();release();game.mode='paused';$('start').textContent='▶  WEITER';$('start').hidden=false;$('deck').hidden=true;
+ song.pause();showTracks();$('menu').hidden=false;release();game.mode='paused';$('start').textContent='▶  WEITER';$('start').hidden=false;$('deck').hidden=true;
 }
 $('pause').onclick=halt;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});
@@ -838,21 +910,22 @@ window.addEventListener('blur',halt);
 function finish(){
  song.pause();if(song.src)song.currentTime=0;release();$('start').hidden=false;$('deck').hidden=true;
  game.notes+=game.drops.length;game.drops=[];game.foes=[];game.shots=[];game.burst=0;game.safe=0;
- if(game.hp&&game.stage+1<tour.length){
+ if(game.hp&&selectedStage===null&&game.stage+1<tour.length){
   audioFX.play('full');
   Object.assign(game,fresh(game.stage+1,game.notes));continueStory();return;
  }
  if(game.hp)audioFX.play('win');
+ $('menu').hidden=!game.hp;
  game.mode=game.hp?'win':'retry';$('start').textContent='NOCH MAL';
 }
 function begin(){
- if(game.mode==='win')Object.assign(game,fresh());
+ if(game.mode==='win')resetRound();
  else if(game.mode==='retry')Object.assign(game,fresh(game.stage));
- audioFX.unlock();$('choose').hidden=true;playTrack();
+ audioFX.unlock();$('choose').hidden=true;$('menu').hidden=true;$('setup').hidden=true;playTrack();
  last=performance.now();game.mode='play';$('start').hidden=true;$('deck').hidden=false;
 }
 function continueStory(){
- if(game.mode==='intro'){game.line=0;game.mode='dialog';audioFX.unlock()}
+ if(game.mode==='intro'){$('setup').hidden=true;game.line=0;game.mode='dialog';audioFX.unlock()}
  else if(game.mode==='dialog')game.line++;
  if(game.mode==='dialog'&&game.line<tour[game.stage].lines.length){$('start').textContent=game.line?'LOS GEHT’S!':'WEITER  ▸';return}
  begin();
@@ -892,8 +965,8 @@ function draw(){c=ctx;c.setTransform(1.5,0,0,1.5,0,0);
  hearts(game.hp);
  // hud
  if(game.mode==='intro'){
-  brand();text('Halte „Angriff“ gedrückt!',600,584,31,milk,'center',8);
-  text('Links läufst du. Nia zielt selbst.',600,625,24,mint);
+  local(60,0,brand,.9);box(0,583,1200,217,0,ink);
+  text('Links laufen. Rechts „Angriff“ halten. Du zielst automatisch!',600,545,26,milk,'center',8);
  }
  if(game.mode==='paused'){
   box(0,84,1200,716,0,'#1c173ccc');text('PAUSE',600,218,78,gold,'center',8,true);

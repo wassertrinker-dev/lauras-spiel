@@ -4,11 +4,34 @@ const tour=[
  {place:'HOTEL',name:'JUNA',look:'moon',lines:['Wir sind im Hotel!', 'Da piepst es hinter dem Sofa!']},
  {place:'KONZERT',name:'KIKI',look:'sun',lines:['Die Bühne leuchtet schon!', 'Hol die letzten Noten zurück!']}
 ];
-function fresh(stage=0,notes=0){return {stage,line:0,hp:startingLives,safe:0,stride:0,run:0,drops:[],notes,burst:0,power:0,foes:[],spawnIn:0,serial:0,shots:[],throws:0,cool:0,swing:0,mode:'intro',time:180,t:0,x:300,y:507,face:1}}
+let levelSeconds=180;
+function fresh(stage=0,notes=0){return {stage,line:0,hp:startingLives,safe:0,stride:0,run:0,drops:[],notes,burst:0,power:0,foes:[],spawnIn:0,serial:0,shots:[],throws:0,cool:0,swing:0,mode:'intro',time:levelSeconds,t:0,x:300,y:507,face:1}}
 const game=fresh();
+// null plays the whole tour; a number plays only that stage.
+let selectedStage=null;
+function resetRound(){Object.assign(game,fresh(selectedStage??0))}
+function bindChoices(ids,select){
+ ids.forEach((id,i)=>{
+  $(id).onclick=()=>{
+   if(game.mode!=='intro')return;
+   select(i);
+   for(const name of ids)$(name).setAttribute('aria-pressed',String(name===id));
+   resetRound();
+  };
+ });
+}
+bindChoices(['allLevels','level0','level1','level2'],i=>{selectedStage=i===0?null:i-1});
+const durations=[30,60,120,180,300,600];
+bindChoices(durations.map(s=>'time'+s),i=>{levelSeconds=durations[i]});
+$('menu').onclick=()=>{
+ if(game.mode!=='paused'&&game.mode!=='win')return;
+ if(song.src)song.currentTime=0;
+ resetRound();$('choose').hidden=true;$('menu').hidden=true;$('setup').hidden=false;
+ $('start').textContent='▶  SPIELEN';
+};
 function halt(){
  if(game.mode!=='play')return;
- song.pause();showTracks();release();game.mode='paused';$('start').textContent='▶  WEITER';$('start').hidden=false;$('deck').hidden=true;
+ song.pause();showTracks();$('menu').hidden=false;release();game.mode='paused';$('start').textContent='▶  WEITER';$('start').hidden=false;$('deck').hidden=true;
 }
 $('pause').onclick=halt;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});
@@ -16,21 +39,22 @@ window.addEventListener('blur',halt);
 function finish(){
  song.pause();if(song.src)song.currentTime=0;release();$('start').hidden=false;$('deck').hidden=true;
  game.notes+=game.drops.length;game.drops=[];game.foes=[];game.shots=[];game.burst=0;game.safe=0;
- if(game.hp&&game.stage+1<tour.length){
+ if(game.hp&&selectedStage===null&&game.stage+1<tour.length){
   audioFX.play('full');
   Object.assign(game,fresh(game.stage+1,game.notes));continueStory();return;
  }
  if(game.hp)audioFX.play('win');
+ $('menu').hidden=!game.hp;
  game.mode=game.hp?'win':'retry';$('start').textContent='NOCH MAL';
 }
 function begin(){
- if(game.mode==='win')Object.assign(game,fresh());
+ if(game.mode==='win')resetRound();
  else if(game.mode==='retry')Object.assign(game,fresh(game.stage));
- audioFX.unlock();$('choose').hidden=true;playTrack();
+ audioFX.unlock();$('choose').hidden=true;$('menu').hidden=true;$('setup').hidden=true;playTrack();
  last=performance.now();game.mode='play';$('start').hidden=true;$('deck').hidden=false;
 }
 function continueStory(){
- if(game.mode==='intro'){game.line=0;game.mode='dialog';audioFX.unlock()}
+ if(game.mode==='intro'){$('setup').hidden=true;game.line=0;game.mode='dialog';audioFX.unlock()}
  else if(game.mode==='dialog')game.line++;
  if(game.mode==='dialog'&&game.line<tour[game.stage].lines.length){$('start').textContent=game.line?'LOS GEHT’S!':'WEITER  ▸';return}
  begin();
@@ -70,8 +94,8 @@ function draw(){c=ctx;c.setTransform(1.5,0,0,1.5,0,0);
  hearts(game.hp);
  // hud
  if(game.mode==='intro'){
-  brand();text('Halte „Angriff“ gedrückt!',600,584,31,milk,'center',8);
-  text('Links läufst du. Nia zielt selbst.',600,625,24,mint);
+  local(60,0,brand,.9);box(0,583,1200,217,0,ink);
+  text('Links laufen. Rechts „Angriff“ halten. Du zielst automatisch!',600,545,26,milk,'center',8);
  }
  if(game.mode==='paused'){
   box(0,84,1200,716,0,'#1c173ccc');text('PAUSE',600,218,78,gold,'center',8,true);

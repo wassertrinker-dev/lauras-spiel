@@ -27,6 +27,27 @@ try{
  await call('Runtime.enable');await call('Network.enable');await size(1024,768);await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  await call('Page.navigate',{url:process.env.GAME_URL||pathToFileURL(resolve('index.html')).href});await wait(400);
  assert.deepEqual(errors,[]);assert.ok(await js('!!document.querySelector("canvas")'),'REQ-001: no game canvas');
+ // Draw onto a padded surface so we can detect actual clipped pixels, not just the pivot.
+ const clipped=await js(`(()=>{
+  const sheet=document.createElement('canvas');sheet.width=1500;sheet.height=800;
+  const old=c;c=sheet.getContext('2d',{willReadFrequently:true});c.translate(150,0);
+  const cuts=[];
+  try{
+   for(let stage=0;stage<3;stage++)for(const dir of [-1,1]){
+    const actor=fresh(stage);move(actor,dir,1,6);
+    c.clearRect(-150,0,1500,800);
+    for(const stride of [-1,0,1])for(let i=0;i<=12;i++){
+     actor.stride=stride*Math.PI/2;actor.run=1;actor.swing=.26*i/12;idol(actor);
+    }
+    const side=c.getImageData(dir<0?0:1350,200,150,410).data;
+    if(side.some((v,i)=>i%4===3&&v>0))cuts.push([stage+1,dir]);
+   }
+  }finally{c=old}
+  return cuts;
+ })()`);
+ assert.deepEqual(clipped,[],'Weapon crosses screen edge [level, direction]');
+ assert.ok(await js(`!!$('levels')`),'REQ-048: Levelwahl fehlt');
+ assert.ok(await js(`!!$('times')`),'REQ-043: Zeitwahl fehlt');
  await shot('start');await tap('start');assert.equal(await js('game.mode'),'dialog');
  const hold=await js('JSON.stringify(game)');await press('start');await wait(300);assert.equal(await js('JSON.stringify(game)'),hold);await up();await wait(120);assert.equal(await js('game.mode'),'dialog');assert.equal(await js('game.time'),180);await shot('dialog');await tap('start');assert.equal(await js('game.mode'),'play');await shot('play');
  assert.ok(await js(`typeof cabin==='function' && typeof drawSky==='function'`),'REQ-040: aircraft and sky missing');
@@ -81,6 +102,46 @@ try{
  assert.ok(await js(`!song.paused&&song.src===tracks[0].url`));
  await js(`audioFX.mute(true);held.set('reload','fire')`);await advanceRound();assert.ok(await js(`game.stage===1&&game.notes>0`));
  await call('Page.reload',{ignoreCache:true});await wait(500);assert.ok(await js(`game.stage===0&&game.notes===0&&game.mode==='intro'&&tracks.every(t=>!t.url)`));console.log('PASS: clean restart after reload');
- // More checks
+ const playSelection=async stage=>{
+  assert.deepEqual(await js('[game.mode,game.stage,game.notes]'),['intro',stage,0]);
+  await tap('start');assert.deepEqual(await js('[game.mode,game.stage,game.line,$("setup").hidden]'),['dialog',stage,0,true]);
+  await tap('start');await tap('start');assert.equal(await js('game.mode'),'play');
+ };
+ for(const stage of [1,2,0]){
+  await tap('level'+stage);await shot('preview'+stage);
+  assert.ok(await js(`$('level${stage}').getAttribute('aria-pressed')==='true'`));
+  await playSelection(stage);
+  await js(`held.set('test','fire')`);await advanceRound();
+  assert.ok(await js(`game.mode==='win'&&game.stage===${stage}&&game.notes>0`));
+  await tap('start');assert.deepEqual(await js('[game.mode,game.stage,game.notes]'),['play',stage,0]);
+  await tap('pause');await tap('menu');assert.equal(await js('game.mode'),'intro');
+ }
+ await tap('allLevels');await playSelection(0);await advanceRound();await enter(1);await advanceRound();await enter(2);await advanceRound();
+ await tap('menu');assert.deepEqual(await js('[game.mode,game.stage,game.notes]'),['intro',0,0]);
+ assert.ok(await js(`(()=>{const b=$('level1');b.focus();return ['Enter','Space'].every(code=>b.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true,cancelable:true})))&&game.mode==='intro'})()`));
+ console.log('PASS: single levels, replay, menu, full tour');
+ for(const [w,h] of [[1024,631],[1180,725],[568,320],[390,844],[768,512]]){
+  await size(w,h);await wait(100);await shot('options'+w);
+  assert.ok(await js(`Array.from(document.querySelectorAll('#setup button,#start')).every(b=>{
+   const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&b.scrollWidth<=b.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
+  })`),'touch targets '+w);
+ }
+ for(const seconds of [60,120,180,300,600,30]){
+  await tap('time'+seconds);
+  assert.ok(await js(`game.mode==='intro'&&game.time===${seconds}&&$('time${seconds}').getAttribute('aria-pressed')==='true'`));
+ }
+ await tap('level1');await shot('quickHotel');await playSelection(1);
+ await tap('pause');const remain=await js('game.time');assert.ok(remain>28&&remain<=30);
+ await wait(150);assert.equal(await js('game.time'),remain);await tap('start');await advanceRound();
+ assert.equal(await js('game.mode'),'win');await tap('start');assert.ok(await js('game.stage===1&&game.time<=30&&game.time>28'));
+ await tap('pause');await tap('menu');await tap('allLevels');await playSelection(0);
+ for(let stage=1;stage<3;stage++){
+  await advanceRound();assert.deepEqual(await js('[game.mode,game.time,game.stage]'),['dialog',30,stage]);
+  await tap('start');await tap('start');
+ }
+ await advanceRound();assert.equal(await js('game.mode'),'win');
+ await call('Page.reload',{ignoreCache:true});await wait(450);
+ assert.ok(await js(`game.time===180&&$('allLevels').ariaPressed==='true'&&$('time180').ariaPressed==='true'`));
+ console.log('PASS: duration buttons, pause, replay, 30s tour and default reset');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS: start and play, no exceptions, no remote requests');
 }finally{ws?.close();chrome.kill();await wait(350);try{rmSync(profile,{recursive:true,force:true,maxRetries:4})}catch{}}

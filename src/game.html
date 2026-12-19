@@ -29,10 +29,55 @@ button:focus-visible{outline:3px solid white}button:active{scale:.96} [hidden]{d
 #choose label.current{background:#70efd9;color:#241e47;border-color:#aef8ec}
 #choose span{width:93%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-size:1.6cqw;font-weight:600}
 #choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-/* controls */
+#setup{position:absolute;inset:75% 29% 5% 3%;display:grid;align-content:center;gap:1cqw}
+.options{display:flex;align-items:center;gap:.7cqw;font-size:1.9cqw}
+.options span{width:10cqw;color:#ffdd64;font-weight:900}
+.options button,#menu{border:.2cqw solid #9385bf;border-radius:1.5cqw;background:#443b72;box-shadow:0 .32cqw #14132f;white-space:nowrap}
+.options button{position:relative;flex:1;height:5.7cqw;font-size:1.85cqw}
+.options button[aria-pressed=true]{color:#201d44;background:#70efd9;border-color:#cafff2;box-shadow:0 .32cqw #257b84}
+.options button:hover,#menu:hover{border-color:white}
+.options button:focus-visible,#menu:focus-visible{outline-offset:2px}
+#setup:not([hidden])~#start{left:74%;width:23%;bottom:9.5%;font-size:2.65cqw}
+#menu{left:18%;width:25%;bottom:8%;height:11%;font-size:2.6cqw}
+#menu:not([hidden])~#start{left:54%}
+@container (max-width:700px){
+ #setup{inset:auto 2% 3px;gap:4px;background:#271e49}
+ #levels{margin-right:22%}
+ #levels span{display:none}
+ .options button{height:44px;font-size:clamp(10px,2.4cqw,14px)}
+ .options span{width:13cqw;font-size:2.4cqw}
+ #setup:not([hidden])~#start{left:79%;width:19%;height:44px;bottom:51px;font-size:3cqw}
+}
+@container (max-width:365px){
+ .options span{display:none}
+ .options button{font-size:2.65cqw}
+}
+@media (max-width:550px) and (min-height:370px){
+ main:has(#setup:not([hidden])){min-height:calc(49vw + 100px);background:#271e49}
+ main:has(#setup:not([hidden])) canvas{height:auto}
+}
 </style>
 <main aria-label="Lauras Spiel">
 <canvas width="1800" height="1200" aria-label="Spielwelt"></canvas>
+<div id="setup">
+ <div class="options" id="levels" role="group" aria-label="Level">
+  <span>Level</span>
+  <button id="allLevels" aria-pressed="true">Alle 3</button>
+  <button id="level0" aria-pressed="false">1 · Flugzeug</button>
+  <button id="level1" aria-pressed="false">2 · Hotel</button>
+  <button id="level2" aria-pressed="false">3 · Konzert</button>
+ </div>
+ <div class="options" id="times" role="group" aria-label="Zeit pro Level">
+  <span>Zeit pro Level</span>
+  <button id="time30" aria-pressed="false">30 Sek.</button>
+  <button id="time60" aria-pressed="false">1 Min.</button>
+  <button id="time120" aria-pressed="false">2 Min.</button>
+  <button id="time180" aria-pressed="true">3 Min.</button>
+  <button id="time300" aria-pressed="false">5 Min.</button>
+  <button id="time600" aria-pressed="false">10 Min.</button>
+ </div>
+</div>
+<button id="menu" hidden>Neu wählen</button>
 <button id="start">▶ &nbsp; SPIELEN</button>
 <div id="deck" hidden><div id="pad"><button id="up" aria-label="Hoch"></button><button id="left" aria-label="Links"></button><button id="down" aria-label="Runter"></button><button id="right" aria-label="Rechts"></button></div>
 <button id="fire" aria-label="Angriff"><svg viewBox="0 0 90 80" aria-hidden="true"><path fill="#fffadc" stroke="#ae275d" stroke-width="3" d="M56 3L58 29L86 36L59 46L49 77L42 49L16 43L45 31Z"/><path fill="#ffdf62" d="M53 22L55 35L69 37L54 42L50 57L47 42L33 41L48 36Z"/><path stroke="white" stroke-width="5" stroke-linecap="round" d="M10 62l18-6M21 71l14-6M11 30l17 1"/></svg>ANGRIFF</button>

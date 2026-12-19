@@ -15,7 +15,10 @@ window.addEventListener('blur',release);
 window.addEventListener('contextmenu',e=>e.preventDefault());
 function move(g,x,y,dt){
  const v=280*dt/Math.max(1,Math.hypot(x,y)),px=g.x,py=g.y;
- g.x=Math.max(154,Math.min(1046,g.x+x*v));g.y=Math.max(423,Math.min(558,g.y+y*v));
+ // Leave space for the full staff and sword swing at the front of the stage.
+ const margin=[154,242,264][g.stage??0];
+ g.x=Math.max(margin,Math.min(1200-margin,g.x+x*v));
+ g.y=Math.max(423,Math.min(558,g.y+y*v));
  const d=Math.hypot(g.x-px,g.y-py);g.stride=(g.stride||0)+d*.047;g.run=d>.01?1:0;if(x)g.face=Math.sign(x);
 }
 $('fire').onpointerdown=e=>{e.preventDefault();$('fire').setPointerCapture(e.pointerId);held.set(e.pointerId,'fire');fire(game)};
@@ -26,6 +29,7 @@ window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='file')return;
  if(e.code==='Escape'){if(!e.repeat){if(game.mode==='paused')begin();else halt()}return}
  if(game.mode!=='play'){
+  if(e.target?.closest?.('#setup, #menu, #sound'))return;
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)$('start').click()}
   return;
  }

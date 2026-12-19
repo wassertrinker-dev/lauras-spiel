@@ -9,7 +9,9 @@ Die Datei **[index.html](index.html)** herunterladen und im Browser öffnen. Sie
 - **Touch:** Links bewegen, rechts „Angriff“ gedrückt halten. Die Heldinnen zielen selbst. Wenn die Leiste voll ist, löst ein Tipp die Musikwelle aus.
 - **Tastatur:** Pfeiltasten oder WASD zum Bewegen, Leertaste für Angriff, E für die Musikwelle und Esc für Pause.
 - **Musik:** In der Pause für jedes Level eine eigene Audiodatei auswählen. Sie bleibt auf dem Gerät. Ohne Auswahl gibt es nur Soundeffekte.
-- **Ziel:** Drei Minuten pro Level Noten sammeln. Das Herz mit ∞ bedeutet unbegrenzte Leben. Es gibt keinen Mindestpunktestand und keine dauerhaften Spielstände.
+- **Level und Zeit:** Alle drei Orte als Tour oder ein einzelnes Level spielen. Pro Level stehen 30 Sekunden oder 1, 2, 3, 5 oder 10 Minuten zur Wahl. Voreingestellt sind drei Minuten. Pausen und Dialoge zählen nicht mit.
+- **Neue Runde:** „Noch mal“ wiederholt dieselbe Auswahl. „Neu wählen“ führt aus der Pause oder vom Abschlussbild zurück ins Startmenü und setzt die Noten zurück.
+- **Ziel:** Möglichst viele Noten sammeln. Das Herz mit ∞ bedeutet unbegrenzte Leben. Es gibt keinen Mindestpunktestand und keine dauerhaften Spielstände.
 
 ## Entwicklung
 
