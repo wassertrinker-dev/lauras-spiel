@@ -13,6 +13,21 @@ function lift(e){held.delete(e.pointerId);highlight()}
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(type,lift);
 window.addEventListener('blur',release);
 window.addEventListener('contextmenu',e=>e.preventDefault());
+// Safari can claim a pinch even while the game has pointer capture.
+// Keep single taps and click-driven buttons (pause, power, audio) native.
+function preventPlayZoom(e){
+ if(game.mode==='play'&&e.cancelable)e.preventDefault();
+}
+const gestureOptions={capture:true,passive:false};
+for(const type of ['gesturestart','gesturechange']){
+ document.addEventListener(type,preventPlayZoom,gestureOptions);
+}
+function preventMultiTouchZoom(e){
+ if(e.touches.length>1)preventPlayZoom(e);
+}
+for(const type of ['touchstart','touchmove']){
+ for(const id of ['pad','fire'])$(id).addEventListener(type,preventMultiTouchZoom,gestureOptions);
+}
 function move(g,x,y,dt){
  const v=280*dt/Math.max(1,Math.hypot(x,y)),px=g.x,py=g.y;
  // Leave space for the full staff and sword swing at the front of the stage.

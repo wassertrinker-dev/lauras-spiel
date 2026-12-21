@@ -7,7 +7,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 const dir=process.env.QA_DIR||join(process.env.LOCALAPPDATA||process.cwd(),'hermes/cache/scratch/lauras-1');mkdirSync(dir,{recursive:true});
 const profile=mkdtempSync(join(dir,'qa-'));
-const chrome=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--user-data-dir='+profile,'--headless=new','--remote-debugging-port=0','--disable-background-networking','--no-default-browser-check','--no-first-run','about:blank'],{stdio:'ignore'});
+const chrome=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--user-data-dir='+profile,'--headless=new','--mute-audio','--remote-debugging-port=0','--disable-background-networking','--no-default-browser-check','--no-first-run','about:blank'],{stdio:'ignore'});
 let ws;
 try{
  const fp=join(profile,'DevToolsActivePort');for(let i=0;i<100&&!existsSync(fp);i++)await wait(100);
@@ -59,8 +59,40 @@ try{
  assert.ok(await js(`!!document.getElementById('fire')`),'REQ-012');
  await tap('fire');assert.equal(await js('game.throws'),1);await wait(400);assert.equal(await js('game.throws'),1);await press('fire');await wait(690);await up();const total=await js('game.throws');assert.ok(total>=3);await wait(520);assert.equal(await js('game.throws'),total);
  const x0=await js('game.x');const right=await point('right'),fireBtn=await point('fire',2);await touch('touchStart',right);await touch('touchStart',right,fireBtn);await wait(300);assert.ok(await js(`game.x>${x0}&&game.throws>${total}&&active('right')&&active('fire')`));await touch('touchEnd');await wait(50);assert.equal(await js('held.size'),0);
+ // Keep one contact down while the other taps and shifts on the attack button.
+ const scaleBefore=await js('visualViewport.scale');
+ await wait(450);const shotsBefore=await js('game.throws');
+ await touch('touchStart',right);
+ for(let i=0;i<4;i++){
+  await touch('touchStart',fireBtn);
+  await touch('touchMove',{...fireBtn,x:fireBtn.x+22});
+  assert.ok(await js(`active('fire')&&active('right')`));
+  await touch('touchEnd',fireBtn);
+  assert.ok(await js(`!active('fire')&&active('right')`));
+  assert.equal(await js('visualViewport.scale'),scaleBefore);
+  await wait(100);
+ }
+ assert.ok(await js('game.throws')>shotsBefore);
+ await touch('touchStart',fireBtn);await touch('touchEnd',right);
+ assert.ok(await js(`active('fire')&&!active('right')`));
+ await touch('touchEnd');assert.equal(await js('held.size'),0);
+ console.log('PASS: independent release, repeated taps and stable viewport in Chrome');
+ // Probe cancelable events, not a claim that Chrome implements Safari gestures.
+ const zoomProbe=()=>js(`(()=>{
+  const blocked=(target,type,count)=>{
+   const event=new Event(type,{bubbles:true,cancelable:true});
+   if(count)Object.defineProperty(event,'touches',{value:Array(count)});
+   return !target.dispatchEvent(event);
+  };
+  return [blocked(document,'gesturestart'),blocked(screenCanvas,'gesturechange'),
+   blocked($('fire').querySelector('path'),'touchstart',2),blocked($('right'),'touchmove',2),
+   blocked($('fire'),'touchstart',1),blocked($('pause'),'touchstart',2),blocked($('power'),'touchstart',2)];
+ })()`);
+ assert.deepEqual(await zoomProbe(),[true,true,true,true,false,false,false],'Zoom guard during play');
  assert.ok(await js(`!!document.getElementById('pause')`),'REQ-017');
- await tap('pause');const paused=await js('JSON.stringify(game)');await wait(300);assert.equal(await js('JSON.stringify(game)'),paused);await shot('pause');await tap('start');assert.equal(await js('game.mode'),'play');
+ await tap('pause');const paused=await js('JSON.stringify(game)');await wait(300);assert.equal(await js('JSON.stringify(game)'),paused);await shot('pause');
+ assert.deepEqual(await zoomProbe(),Array(7).fill(false),'No gesture interception in pause');
+ await tap('start');assert.equal(await js('game.mode'),'play');
  const advanceRound=async()=>js(`for(let i=0;i<11000&&game.mode==='play';i++)advance(1/60)`);
  const enter=async stage=>{
   assert.deepEqual(await js('[game.mode,game.stage,game.line,game.time]'),['dialog',stage,0,180]);
